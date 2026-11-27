@@ -1,36 +1,62 @@
 # Virar Organics assessment
 
-FreshBasket is the storefront brand for this Virar Organics assessment. Customers can browse the catalog, create an account, place orders using Cash on Delivery or Razorpay Test Mode, and send bulk enquiries. Staff use the existing admin layout for product inventory, orders and enquiry follow-ups.
+FreshBasket is an online store and mini CRM for Virar Organics. Customers can browse and order organic products or send a bulk enquiry. Staff manage inventory, orders and lead follow-ups.
+
+## Live demo
+
+| Resource | Link |
+| --- | --- |
+| Storefront | [Open FreshBasket](https://organicfrontend.netlify.app/) |
+| Admin dashboard | [Open Admin Dashboard](https://organicfrontend.netlify.app/admin/dashboard) |
+| Sales workspace | [Open Leads](https://organicfrontend.netlify.app/admin/leads) |
+| Backend health | [Check API health](https://organicbackend.netlify.app/api/health) |
+| Source code | [Frontend repository](https://github.com/mayur1212/organic-frontend) · [Backend repository](https://github.com/mayur1212/organic-backend) |
+
+The production assessment database contains **12 product records, 6 leads and 11 orders**. Six products are currently published in active categories. Admin can view all product records in inventory.
+
+### Reviewer accounts
+
+| Role | Email | Access |
+| --- | --- | --- |
+| Admin | `takkemayur456@gmail.com` | Dashboard, catalog and inventory, orders, leads, and website settings |
+| Sales Executive | `rohit18@gmail.com` | Leads, notes and Today’s Follow-ups |
+| Customer | `customer@virarorganics.test` | Checkout, My Orders and bulk enquiries |
+
+Open the relevant link and sign in with the password supplied privately in the submission. Sign out before switching roles. The API checks staff permissions and customer order ownership. New sign-ups receive the Customer role.
+
+## Assessment scope
+
+- **Store** — Category browsing and search, product details with price and stock, customer sign-up and sign-in, a browser-persisted cart, delivery checkout, Cash on Delivery, Razorpay Test Mode and My Orders.
+- **Bulk enquiries** — A form collects the customer’s name, phone, email, product, quantity and optional message. Each submission creates a lead for staff.
+- **Admin** — Add, edit and archive products, manage stock, view orders and advance them from Pending to Paid, Shipped and Delivered. Cancelling eligible orders returns reserved stock.
+- **Mini CRM** — Move leads from New to Contacted and then Converted or Lost. Staff can add notes, set a follow-up date and view Today’s Follow-ups.
+- **Dashboard** — Orders placed today, revenue this month and leads currently marked New.
 
 ## Stack
 
-- Next.js App Router, React, TypeScript, Redux for the local cart, and the existing storefront styles.
+- Next.js App Router, React, TypeScript, Redux for the local cart, and CSS with Tailwind utilities.
 - Express, TypeScript, Zod, PostgreSQL and bcrypt. Next.js route handlers forward the HttpOnly session cookie to Express as a bearer token. The database stores token hashes and expiration times.
 - Razorpay Standard Checkout in Test Mode. Express handles both the checkout callback and signed webhooks.
+- Netlify hosts the Next.js frontend and the Express API. The API runs through a Netlify Function and connects to Neon PostgreSQL.
+- The backend separates Express setup in `src/app.ts` from server startup in `src/server.ts`. Endpoint definitions, request handlers and role checks live in `src/routes/`, `src/controllers/` and `src/middleware/`, respectively.
 
 ## Run locally
 
-Use Node.js 22+ and a PostgreSQL database. This workspace has sibling `ecommerce-frontend` and `ecommerce-backend` directories.
+Use Node.js 22+ and PostgreSQL. Clone the frontend and backend repositories. Run the commands from their respective directories.
 
-1. In the backend, install dependencies with `npm install`. Copy `.env.example` to `.env` if you are starting fresh.
-2. Set `DATABASE_URL`, `FRONTEND_ORIGIN=http://localhost:3000` and `PORT=5000`. Set the three `DEMO_*_PASSWORD` variables to distinct passwords of at least 10 characters.
-3. Run `npm run db:migrate`, `npm run db:seed` and `npm run dev` in the backend. The seed provides 12 catalog products, five leads, three orders, and the accounts below. Seed credentials can be changed by updating the variables and rerunning the seed on the assessment database.
-4. In the frontend, set `NEXT_PUBLIC_API_URL=http://localhost:5000` in `.env`, then run `npm install` and `npm run dev`. Open [Storefront](http://localhost:3000), [Sign in](http://localhost:3000/my-account?signin=1), or [Bulk order enquiry](http://localhost:3000/bulk-enquiry).
+1. In the backend, run `npm ci` and copy `.env.example` to `.env`.
+2. Set `DATABASE_URL` to your development database, `FRONTEND_ORIGIN=http://localhost:3000` and `PORT=5000`. To seed local reviewer accounts, set `DEMO_ADMIN_PASSWORD`, `DEMO_SALES_PASSWORD` and `DEMO_CUSTOMER_PASSWORD` to distinct development passwords of at least 10 characters.
+3. Run `npm run db:migrate`, `npm run db:seed` and `npm run dev` in the backend. The seed provides 12 products and, when the three demo passwords are configured, five leads, three orders and the local accounts `admin@virarorganics.test`, `sales@virarorganics.test` and `customer@virarorganics.test`.
+4. In the frontend, set `NEXT_PUBLIC_API_URL=http://localhost:5000` in `.env`, then run `npm ci` and `npm run dev`. Open the [local storefront](http://localhost:3000/) or [local admin dashboard](http://localhost:3000/admin/dashboard).
 5. If you configure a delivery PIN allowlist, use the same `DELIVERY_PIN_CODES` in both apps. The assessment accepts any valid Indian PIN by default.
 
-| Role | Email | Password variable in backend `.env` | Access |
-| --- | --- | --- | --- |
-| Admin | `admin@virarorganics.test` | `DEMO_ADMIN_PASSWORD` | Dashboard, products and inventory, orders, leads, and website settings |
-| Sales Executive | `sales@virarorganics.test` | `DEMO_SALES_PASSWORD` | Leads and today’s follow-ups |
-| Customer | `customer@virarorganics.test` | `DEMO_CUSTOMER_PASSWORD` | Store, checkout, own orders and enquiry form |
+### Deployment configuration
 
-All three roles can use the storefront sign-in popup from the profile icon. Use the **value** of the matching password variable from `../ecommerce-backend/.env`. If you change a seeded password, run `npm run db:seed` from the backend to update the stored password hash.
-
-Use a separate browser profile or sign out when switching roles. The server checks role membership and customer order ownership for every protected API request. New registrations always receive the customer role. Orders created before accounts were added stay visible to admins and are not claimed based on an unverified phone number.
+The frontend repository’s Netlify production config points to the live API. To override it, set `NEXT_PUBLIC_API_URL` to the backend HTTPS origin. On the backend site, set `FRONTEND_ORIGIN` to the storefront HTTPS origin and keep `DATABASE_URL` and payment credentials in Netlify’s environment settings. Configure the optional `GEOAPIFY_API_KEY` on the relevant site for geocoding. Seed password variables are only needed when creating or updating local demo accounts through the seed script.
 
 ## Razorpay Test Mode
 
-Set `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` in the backend environment using a Razorpay **Test Mode** key pair. Enable automatic capture. Set `RAZORPAY_WEBHOOK_SECRET` to the webhook signing secret and point Razorpay at a reachable HTTPS URL ending in `/api/payments/razorpay/webhook`. Subscribe to `payment.captured`. For local testing, direct a development HTTPS tunnel to the Express port. Restart the backend after changing these values. COD remains available independently. [Razorpay Standard Checkout](https://razorpay.com/docs/payments/payment-gateway/web-integration/standard/integration-steps/)
+Set `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` in the backend environment using a Razorpay **Test Mode** key pair. Enable automatic capture. Set `RAZORPAY_WEBHOOK_SECRET` to the webhook signing secret and point Razorpay at a reachable HTTPS URL ending in `/api/payments/razorpay/webhook`. Subscribe to `payment.captured`. The [production webhook endpoint](https://organicbackend.netlify.app/api/payments/razorpay/webhook) accepts signed POST requests. For local testing, direct a development HTTPS tunnel to the Express port. Restart the backend after changing these values. COD remains available independently. [Razorpay Standard Checkout](https://razorpay.com/docs/payments/payment-gateway/web-integration/standard/integration-steps/)
 
 ## Database
 
@@ -40,7 +66,7 @@ Set `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` in the backend environment using
 | `accounts`, `account_sessions` | Customer and staff identities, password hashes, roles and expiring sessions. |
 | `store_orders` | Customer ownership, delivery details, item snapshots, totals in paise, fulfillment status, inventory reservation, and Razorpay references. |
 | `leads`, `lead_notes` | Enquiry details, activity status, follow-up date, and staff-attributed notes. |
-| `website_content`, `storefront_settings` | Existing storefront content and category display settings. |
+| `website_content`, `website_logo`, `storefront_settings` | Announcements and banners, custom logo, and category display settings. |
 
 Dashboard dates and follow-up dates use Asia/Kolkata. Monthly revenue counts recorded payments on non-cancelled orders in the current month. New leads counts enquiries with status New. For COD orders, the staff action **Paid** records cash collection. Online orders become **Paid** when Razorpay confirms capture.
 
@@ -58,11 +84,12 @@ If a payment is captured after cancellation, the dashboard displays **Refund req
 
 ## Verification
 
-- Frontend: `npm run lint` and `npm run build`. Backend: `npm run typecheck`.
-- Register a customer, place a COD order, and sign in again in a fresh browser to see it in My Orders.
-- Set a test product to one unit and submit two different customer checkouts together. One should succeed. Cancel that order twice and confirm the product returns to one available unit.
-- With Razorpay Test Mode and a reachable webhook configured, pay and close the tab before the storefront callback. Confirm the webhook marks the order Paid and replay the webhook to confirm it records only once.
-- Submit a bulk enquiry, sign in as Sales Executive, add a note, and set the follow-up date to today. Confirm it appears under **Today’s follow-ups**. Requests by Sales Executive to admin products, orders and dashboard APIs should return 403.
+- The Netlify storefront, admin route and backend health endpoint returned HTTP 200. The live frontend rendered banners and catalog pages, and the admin route directed guests to sign in.
+- Local checks covered role-restricted API access, COD order creation, duplicate checkout retries, stock deduction, My Orders, bulk enquiry persistence, and signed webhook handling. Razorpay capture was simulated separately.
+- Frontend checks are `npm run lint` and `npm run build`. Backend check is `npm run typecheck`.
+- For a last-unit test, give a test product one unit and submit two checkouts from different customer accounts at the same time. One should succeed. Cancel the successful order twice and check that only one unit is restored.
+- For an end-to-end Razorpay test, complete a Test Mode payment, close the storefront before its callback, then confirm the signed webhook marks the order Paid. Replay the event to confirm the order is updated once.
+- To check CRM permissions, submit a bulk enquiry, sign in as Sales Executive and set its follow-up date to today. Confirm it appears under **Today’s Follow-ups** and that admin products, orders and dashboard APIs return HTTP 403 for that account.
 
 ## Written answers
 
@@ -91,9 +118,11 @@ If a payment is captured after cancellation, the dashboard displays **Refund req
 3. Add verified email, password reset and stronger staff authentication.
 4. Add filterable order and enquiry lists, pagination and automated follow-up reminders.
 5. Add CI that runs PostgreSQL concurrency tests and Razorpay webhook contract tests on every change.
-6. Test Mode order creation was checked against Razorpay. End-to-end gateway capture still needs a reachable webhook and a completed test payment.
+6. Complete the live Test Mode capture check with the storefront closed and verify that Razorpay delivers the webhook to the hosted API.
 
-## Five-minute walkthrough outline
+## Five-minute walkthrough
+
+The recording link is supplied separately with the submission.
 
 - **0:00–0:55** Browse/search the catalog, open a product, and sign in as a customer.
 - **0:55–1:55** Place a COD order, then show a Test Mode online order and payment status in My Orders.
