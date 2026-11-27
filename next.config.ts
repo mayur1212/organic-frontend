@@ -1,9 +1,9 @@
 import type { NextConfig } from "next";
 
-const backendUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "");
+const backendUrl = (process.env.NEXT_PUBLIC_API_URL || process.env.NETLIFY_BACKEND_URL)?.replace(/\/+$/, "");
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  ...(backendUrl ? { env: { NEXT_PUBLIC_API_URL: backendUrl } } : {}),
   experimental: {
     agentFeedback: true,
     serverActions: { bodySizeLimit: "17mb" },
