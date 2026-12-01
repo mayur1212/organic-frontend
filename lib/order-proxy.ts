@@ -31,7 +31,10 @@ export async function forwardOrder(request: Request, path: string) {
       return result;
     }
     const result = NextResponse.json(payload, { status: response.status, headers });
-    if (path === "account/logout" && response.ok) result.cookies.delete(sessionCookie);
+    const staffSignInRequired = (path === "admin/staff-password" || path === "admin/staff-accounts") && payload.signInRequired === true;
+    if (response.ok && (path === "account/logout" || staffSignInRequired)) {
+      result.cookies.delete(sessionCookie);
+    }
     return result;
   } catch {
     return Response.json({ message: "Store service is temporarily unavailable. Please try again." }, { status: 502, headers });

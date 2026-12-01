@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requestBackend } from "./backend-api";
 import { isCategorySlug, type AdminProduct } from "./catalog";
+import { topDealsPath } from "./homepage-products";
 
 type ProductInput = Omit<AdminProduct, "image"> & { expectedStock?: number };
 type ProductOperation = { type: "list" } | { type: "create" | "update"; product: ProductInput } | { type: "delete"; id: string };
@@ -24,6 +25,7 @@ export async function manageProducts(operation: ProductOperation): Promise<{
     });
     revalidatePath("/");
     revalidatePath("/products");
+    revalidatePath(topDealsPath);
     revalidatePath("/product/" + (result.data?.id ?? id));
     revalidatePath("/categories/[slug]", "page");
     revalidatePath("/admin/dashboard");

@@ -1,5 +1,7 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
+import { BackendPage } from "@/components/backend-page";
+import { PageLoader } from "@/components/page-loader";
 import { StorefrontPage } from "@/components/storefront-page";
 import { getCategories } from "@/lib/catalog-api";
 
@@ -10,7 +12,7 @@ async function Categories() {
 }
 
 export default function Page() {
-  return <Suspense fallback={<main className="container main">Loading categories…</main>}>
-    <Categories />
+  return <Suspense fallback={<PageLoader label="Loading categories…" />}>
+    <BackendPage load={Categories} />
   </Suspense>;
 }

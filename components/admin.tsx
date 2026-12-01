@@ -3,13 +3,24 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { shop, type Category } from "@/lib/catalog";
-import { signInPath, apiRequest, type Account } from "@/lib/account";
+import { signInPath, apiRequest, type Account, type StaffAccount } from "@/lib/account";
 import { LeadManagement } from "./lead-management";
 import { orderRequest, type ServerOrder } from "@/lib/orders";
 import { money } from "./storefront";
 import { ProductManagement } from "./product-management";
 import { CategoryManagement } from "./category-management";
+import { CouponManagement } from "./coupon-management";
+import { HomepageProductManagement } from "./homepage-product-management";
 import { WebsiteManagement } from "./website-management";
+import { StaffManagement } from "./staff-management";
+
+const pageLabels: Record<string, string> = {
+  "website-management": "Website Management",
+  "category-home-section": "Category Home Section",
+  "homepage-products": "Homepage Products",
+  "change-password": "Staff Users",
+  coupons: "Coupons",
+};
 
 function nextStatuses(order: ServerOrder) {
   switch (order.status) {
@@ -149,8 +160,8 @@ function OrderManagement({ dashboard }: { dashboard: boolean }) {
   </>;
 }
 
-export function Admin({ page, account, categories = [] }: {
-  page: string; account: Account; categories?: Category[];
+export function Admin({ page, account, categories = [], staffAccounts = null }: {
+  page: string; account: Account; categories?: Category[]; staffAccounts?: StaffAccount[] | null;
 }) {
   const [error, setError] = useState("");
   const [signingOut, setSigningOut] = useState(false);
@@ -166,19 +177,19 @@ export function Admin({ page, account, categories = [] }: {
     }
   }
 
-  const pages = account.role === "sales" ? ["leads"] : ["dashboard", "products", "inventory", "orders", "leads", "website-management", "category-home-section"];
+  const pages = account.role === "sales" ? ["leads"] : ["dashboard", "change-password", "products", "inventory", "homepage-products", "orders", "coupons", "leads", "website-management", "category-home-section"];
   return <div className="admin-shell">
     <aside className="admin-nav">
       <Link className="admin-brand" href={account.role === "sales" ? "/admin/leads" : "/admin/dashboard"}>
         <span className="admin-brand-mark" aria-hidden="true">✿</span><strong>{shop.name} Staff</strong>
       </Link>
       <nav aria-label="Staff navigation">{pages.map((name) => <Link key={name} href={"/admin/" + name} aria-current={name === page ? "page" : undefined}>
-        {name === "website-management" ? "Website Management" : name === "category-home-section" ? "Category Home Section" : name}
+        {pageLabels[name] ?? name}
       </Link>)}</nav>
     </aside>
     <main className="admin-main">
       <header className="admin-heading">
-        <h1>{page === "website-management" ? "Website Management" : page === "category-home-section" ? "Category Home Section" : page}</h1>
+        <h1>{pageLabels[page] ?? page}</h1>
         <details className="admin-profile"
           onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false; }}
           onKeyDown={(event) => {
@@ -202,8 +213,11 @@ export function Admin({ page, account, categories = [] }: {
       </header>
       {error && <p role="alert">{error}</p>}
       {page === "leads" && <LeadManagement />}
+      {page === "coupons" && <CouponManagement />}
       {page === "website-management" && <WebsiteManagement />}
       {page === "category-home-section" && <CategoryManagement />}
+      {page === "homepage-products" && <HomepageProductManagement />}
+      {page === "change-password" && <StaffManagement initialAccounts={staffAccounts} adminId={account.id} />}
       {(page === "dashboard" || page === "orders") && <OrderManagement dashboard={page === "dashboard"} />}
       {(page === "products" || page === "inventory") && <ProductManagement key={page} categories={categories} inventory={page === "inventory"} />}
     </main>

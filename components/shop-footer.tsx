@@ -63,6 +63,7 @@ export function ShopFooter({ logo }: { logo: string | null }) {
               <li><Link href="/info/about">About us</Link></li>
               <li><Link href="/info/contact">Feedback</Link></li>
               <li><Link href="/info/faq">FAQs</Link></li>
+              <li><Link href="/coupon-offers" prefetch={false}>Coupon offers</Link></li>
               <li><Link href="/my-orders">My orders</Link></li>
             </ul>
           </nav>

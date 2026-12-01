@@ -1,7 +1,6 @@
 export const shop = {
   name: "FreshBasket",
   location: "Pune",
-  coupon: "FRESH10",
   shipping: 49,
   freeShippingAt: 499,
 };

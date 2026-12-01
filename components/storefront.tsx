@@ -2,11 +2,13 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FiGrid, FiHome, FiMapPin, FiShoppingBag, FiTag, FiUser } from "react-icons/fi";
+import { FiGrid, FiHome, FiMapPin, FiPercent, FiShoppingBag, FiTag, FiUser } from "react-icons/fi";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { categoryHref, shop, type Category, type Product } from "@/lib/catalog";
 import { setCart, updateStore, useStore } from "@/lib/store";
-import { accountHome, apiRequest, type Account } from "@/lib/account";
+import { accountHome, apiRequest, ApiRequestError, type Account } from "@/lib/account";
+import { couponDiscount, type Coupon } from "@/lib/coupons";
+import { homepageSectionLabels } from "@/lib/homepage-products";
 import { BulkEnquiry } from "./bulk-enquiry";
 import { loadRazorpay, orderRequest, type CheckoutOptions, type PaymentResponse, type ServerOrder } from "@/lib/orders";
 import type { DeliveryLocation } from "@/lib/delivery-location";
@@ -15,12 +17,15 @@ import { art } from "@/lib/website-content";
 import { CategoryTiles } from "./category-tiles";
 import { ProductFacts } from "./product-facts";
 import { ProductGallery } from "./product-gallery";
+import { ProductSearch } from "./product-search";
 import { CatalogListing } from "./catalog-listing";
 import { DeliveryAddressInput } from "./delivery-address-input";
 import { LocationDrawer } from "./location-drawer";
 import { ShopDialog } from "./shop-dialog";
 import { footerPages, ShopFooter } from "./shop-footer";
 import { WebsiteLogoImage } from "./website-logo-image";
+import { CouponOffers, CouponTicket } from "./coupon-offers";
+import { DailyDeals } from "./daily-deals";
 
 export const money = (value: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(value);
 const subscribeToHydration = () => () => {};
@@ -46,7 +51,25 @@ function PasswordField({ registering }: { registering: boolean }) {
   </div>;
 }
 
-export function Storefront({ page, slug, query, category, logo, homeBanners, homeCategories, categories, catalogProducts = [], catalogProduct, productGallery = [], showSignIn = false, accountTab = "my-orders" }: { page: string; slug?: string; query: string; category: string; logo: string | null; homeBanners?: ReactNode; homeCategories?: ReactNode; categories: Category[]; catalogProducts?: Product[]; catalogProduct?: Product; productGallery?: string[]; showSignIn?: boolean; accountTab?: "my-orders" | "wishlist" | "bulk-enquiry" }) {
+type StorefrontProps = {
+  page: string;
+  slug?: string;
+  query: string;
+  category: string;
+  logo: string | null;
+  coupons: Coupon[] | null;
+  homeBanners?: ReactNode;
+  homeCategories?: ReactNode;
+  homeDeals?: { products: Product[]; loadedAt: number };
+  categories: Category[];
+  catalogProducts?: Product[];
+  catalogProduct?: Product;
+  productGallery?: string[];
+  showSignIn?: boolean;
+  accountTab?: "my-orders" | "wishlist" | "bulk-enquiry";
+};
+
+export function Storefront({ page, slug, query, category, logo, coupons, homeBanners, homeCategories, homeDeals, categories, catalogProducts = [], catalogProduct, productGallery = [], showSignIn = false, accountTab = "my-orders" }: StorefrontProps) {
   const contentPage = page === "my-account" ? accountTab : page;
   const AccountSectionHeading = page === "my-account" ? "h2" : "h1";
   const store = useStore();
@@ -63,7 +86,7 @@ export function Storefront({ page, slug, query, category, logo, homeBanners, hom
       Pincode: location.pin ?? "",
     });
   }, []);
-  const promptForLocation = hydrated && !deliveryLabel && !store.locationPromptDismissed
+  const promptForLocation = page !== "coupon-offers" && hydrated && !deliveryLabel && !store.locationPromptDismissed
     && !(page === "checkout" && customer?.phone);
   const [menu, setMenu] = useState(false);
   const [promo, setPromo] = useState("");
@@ -128,14 +151,17 @@ export function Storefront({ page, slug, query, category, logo, homeBanners, hom
   }
   const selectedCategory = categories.find((item) => item.id === category);
   const headerCategories = categories.filter((item) => item.headerVisible);
-  const offersCategory = headerCategories.find((item) => item.id === "offers");
   const dealsCategory = categories.find((item) => item.id === "offers");
+  const featuredCoupon = coupons?.[0];
+  const appliedCoupon = coupons?.find(({ code }) => code === store.coupon);
+  const unavailableCoupon = Boolean(store.coupon && !appliedCoupon);
   const compactLinks = [
     { href: "/", label: "Home", Icon: FiHome, current: page === "home" },
     { href: "/categories", label: "Categories", Icon: FiGrid, current: page === "categories" || page === "category" && category !== "offers" },
     dealsCategory
       ? { href: categoryHref(dealsCategory.id), label: "Deals", Icon: FiTag, current: category === "offers" }
       : { href: "/products", label: "Shop", Icon: FiShoppingBag, current: page === "products" || page === "product" },
+    { href: "/coupon-offers", label: "Coupons", Icon: FiPercent, current: page === "coupon-offers" },
     { href: "/my-account", label: "Account", Icon: FiUser, current: page === "my-account" || page === "my-orders" || page === "wishlist" },
   ];
   const customerOrders = customer ? remoteOrders : [];
@@ -144,10 +170,13 @@ export function Storefront({ page, slug, query, category, logo, homeBanners, hom
     return item && quantity > 0 ? [{ item, quantity }] : [];
   });
   const count = cart.reduce((total, row) => total + row.quantity, 0);
-  const subtotal = cart.reduce((total, row) => total + row.quantity * Math.round(row.item.price * 100), 0) / 100;
+  const subtotalPaise = cart.reduce((total, row) => total + row.quantity * Math.round(row.item.price * 100), 0);
+  const subtotal = subtotalPaise / 100;
   const shipping = count && subtotal < shop.freeShippingAt ? shop.shipping : 0;
-  const discount = store.coupon ? Math.round(subtotal / 10) : 0;
-  const total = subtotal + shipping - discount;
+  const discountPaise = appliedCoupon ? couponDiscount(subtotalPaise, appliedCoupon) : 0;
+  const discount = discountPaise / 100;
+  const totalPaise = subtotalPaise + shipping * 100 - discountPaise;
+  const total = totalPaise / 100;
   const originalSubtotal = cart.reduce((sum, { item, quantity }) => sum + quantity * item.mrp, 0);
   const itemSavings = Math.max(0, originalSubtotal - subtotal);
   const info = page === "info" ? footerPages[slug as keyof typeof footerPages] : undefined;
@@ -159,12 +188,19 @@ export function Storefront({ page, slug, query, category, logo, homeBanners, hom
   }
 
   function applyCoupon(code: string) {
-    if (code.trim().toUpperCase() !== shop.coupon) {
-      setCouponMessage("Enter a valid coupon code.");
+    const coupon = coupons?.find((entry) => entry.code === code.trim().toUpperCase());
+    if (!coupon) {
+      setCouponMessage(coupons ? "Enter a valid coupon code." : "Coupons are temporarily unavailable.");
       return;
     }
-    updateStore((current) => ({ ...current, coupon: true }));
+    updateStore((current) => ({ ...current, coupon: coupon.code }));
     setOffersOpen(false);
+    setCouponMessage("");
+  }
+
+  function removeCoupon() {
+    updateStore((current) => ({ ...current, coupon: "" }));
+    setPromo("");
     setCouponMessage("");
   }
 
@@ -254,20 +290,20 @@ export function Storefront({ page, slug, query, category, logo, homeBanners, hom
 
   async function placeOrder(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (inCheckout.current || !customer || !cart.length) return;
+    if (inCheckout.current || !customer || !cart.length || unavailableCoupon) return;
     const form = new FormData(event.currentTarget);
     const field = (name: string) => String(form.get(name) ?? "").trim();
     const input = {
       name: field("Name"), address: field("Address"), city: field("City"), state: field("State"),
-      pin: field("Pincode"), payment: field("payment"), coupon: store.coupon ? shop.coupon : "",
+      pin: field("Pincode"), payment: field("payment"), coupon: appliedCoupon?.code ?? "",
       items: cart.map(({ item, quantity }) => ({ id: item.id, quantity })),
-      expectedAmount: Math.round(total * 100),
+      expectedAmount: totalPaise,
     };
     inCheckout.current = true;
     setOrdering(true);
     setNotice("");
     try {
-      if (input.payment === "online") await loadRazorpay();
+      if (input.payment === "online" && input.expectedAmount > 0) await loadRazorpay();
       const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify([customer.id, input])));
       const fingerprint = Array.from(new Uint8Array(digest)).join(".");
       const saved = sessionStorage.getItem("freshbasket-checkout");
@@ -283,7 +319,7 @@ export function Storefront({ page, slug, query, category, logo, homeBanners, hom
           if (leftover > 0) remaining[id] = leftover;
           else delete remaining[id];
         }
-        return { ...current, cart: remaining, coupon: Object.keys(remaining).length ? current.coupon : false };
+        return { ...current, cart: remaining, coupon: Object.keys(remaining).length ? current.coupon : "" };
       });
       sessionStorage.removeItem("freshbasket-checkout");
       let finalOrder = checkout ? null : order;
@@ -297,6 +333,7 @@ export function Storefront({ page, slug, query, category, logo, homeBanners, hom
       router.push(finalOrder?.status === "Paid" || order.payment === "Cash on delivery" ? "/payment-success" : "/my-orders");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Checkout could not be completed.");
+      if (error instanceof ApiRequestError && error.status === 409) router.refresh();
     } finally {
       inCheckout.current = false;
       setOrdering(false);
@@ -354,10 +391,7 @@ export function Storefront({ page, slug, query, category, logo, homeBanners, hom
     <header className="shop-header"><div className="storefront-width header-inner">
       <Link href="/" className="brand" aria-label="FreshBasket home">{logo ? <WebsiteLogoImage image={logo} alt="" /> : <><span className="brand-icon">✿</span> Fresh<span>Basket</span></>}</Link>
       <Link href="/products" className="compact-shop-link"><FiShoppingBag aria-hidden="true" /> Shop all</Link>
-      <form action="/products" className="search" role="search">
-        <button className="search-submit" type="submit" aria-label="Search products"><span className="search-icon" aria-hidden="true" /></button>
-        <input type="search" name="q" placeholder="Search for anything" defaultValue={query} aria-label="Search products" />
-      </form>
+      <ProductSearch key={query} initialQuery={query} />
       <button type="button" className="delivery" aria-haspopup="dialog" title={store.deliveryLocation?.address || deliveryLabel || undefined} onClick={() => setLocationOpen(true)}>
         <small>Delivering to</small><strong><FiMapPin className="compact-delivery-pin" aria-hidden="true" /><span className="delivery-name">{deliveryLabel || "Select location"}</span><span aria-hidden="true" className="delivery-chevron" /></strong>
       </button>
@@ -396,7 +430,12 @@ export function Storefront({ page, slug, query, category, logo, homeBanners, hom
       <div className="nav-category-links">
         {headerCategories.map((item) => <Link key={item.id} href={categoryHref(item.id)}>{item.name}</Link>)}
       </div>
-      {offersCategory && <Link href={categoryHref(offersCategory.id)} className="coupon">10% off <span>{shop.coupon}</span></Link>}
+      <Link href="/coupon-offers" className="coupon coupon-ticket" prefetch={false}
+        aria-current={page === "coupon-offers" ? "page" : undefined}
+        aria-label={featuredCoupon ? `Coupon offers, ${featuredCoupon.discountPercent}% off with code ${featuredCoupon.code}` : undefined}>
+        {featuredCoupon ? <CouponTicket coupon={featuredCoupon} />
+          : <span className="coupon-ticket-placeholder"><FiPercent aria-hidden="true" /> Coupon offers</span>}
+      </Link>
       {menu && <div className="department-menu"><Link href="/categories" onClick={() => setMenu(false)}>View all categories</Link>{categories.map((item) => <Link key={item.id} href={categoryHref(item.id)} onClick={() => setMenu(false)}>{item.name}</Link>)}</div>}
     </nav></div>
     <main className={page === "product" ? "mx-auto min-h-[63vh] w-full max-w-[96rem] px-[clamp(1rem,2.5vw,3rem)] pt-[clamp(1rem,2vw,1.75rem)] pb-[clamp(2.5rem,5vw,5rem)]" : `${containerClass} main`}>
@@ -404,7 +443,22 @@ export function Storefront({ page, slug, query, category, logo, homeBanners, hom
         {homeBanners}
         {homeCategories}
         {catalogProducts.length > 0 && <section className="section"><div className="section-head"><h2>Popular picks</h2><Link href="/products">Shop all</Link></div><div className="products">{catalogProducts.map(card)}</div></section>}
+        {dealsCategory && homeDeals && homeDeals.products.length > 0 && <DailyDeals loadedAt={homeDeals.loadedAt}>
+          {homeDeals.products.map(card)}
+        </DailyDeals>}
       </>}
+      {page === "top-deals" && <section className="section top-deals-page">
+        <nav className="category-crumbs" aria-label="Breadcrumb">
+          <Link href="/">Home</Link><span aria-current="page">{homepageSectionLabels["top-deals"]}</span>
+        </nav>
+        <header className="top-deals-heading">
+          <h1>{homepageSectionLabels["top-deals"]}</h1>
+          {catalogProducts.length > 0 && <p>{catalogProducts.length} {catalogProducts.length === 1 ? "deal" : "deals"}</p>}
+        </header>
+        {catalogProducts.length > 0 ? <div className="products deal-product-cards">{catalogProducts.map(card)}</div>
+          : <div className="panel stack"><p>There are no top deals right now.</p><div><Link className="outline" href="/products">Browse products</Link></div></div>}
+      </section>}
+      {page === "coupon-offers" && <CouponOffers coupons={coupons} />}
       {page === "categories" && <section className="section category-directory">
         <nav className="category-crumbs" aria-label="Breadcrumb"><Link href="/">Home</Link><span aria-current="page">Categories</span></nav>
         <h1>All categories</h1>
@@ -562,12 +616,21 @@ export function Storefront({ page, slug, query, category, logo, homeBanners, hom
                 onChange={(event) => setCheckoutFields({ ...checkoutFields, [name]: event.target.value })} /></label>)}
               <label>Mobile number<input value={customer?.phone} readOnly /></label>
               <label>Payment method<select name="payment" defaultValue="online"><option value="cod">Cash on delivery</option><option value="online">Online payment with Razorpay</option></select></label>
-              {notice && <p role="status">{notice}</p>}<button className="primary" disabled={ordering}>{ordering ? "Processing…" : "Place order"}</button>
+              {notice && <p role="status">{notice}</p>}<button className="primary" disabled={ordering || unavailableCoupon}>{ordering ? "Processing…" : "Place order"}</button>
             </form> : <button className="primary" onClick={() => openLogin(true)}>Continue with mobile number</button>}</div>}
           </div>
           <aside aria-label="Savings and payment summary">
             <h2 className="cart-caption">Savings corner</h2>
-            <button className="panel coupon-trigger" onClick={() => { setCouponMessage(""); setOffersOpen(true); }}><span className="cart-symbol" aria-hidden="true">%</span><span><strong>{store.coupon ? `${shop.coupon} applied` : "Apply coupon"}</strong><small>{store.coupon ? "Manage your coupon" : "Save with a promo code"}</small></span></button>
+            <button className="panel coupon-trigger" type="button" aria-haspopup="dialog" disabled={ordering}
+              onClick={() => { setCouponMessage(""); setOffersOpen(true); }}>
+              <span className="cart-symbol" aria-hidden="true">%</span>
+              <span><strong>{appliedCoupon ? `${appliedCoupon.code} applied` : unavailableCoupon ? "Review coupon" : "Apply coupon"}</strong>
+                <small>{store.coupon ? "Manage your coupon" : "Save with a promo code"}</small></span>
+            </button>
+            {unavailableCoupon && <p className="coupon-error coupon-unavailable" role="alert">
+              {coupons ? "Your coupon is no longer available. Choose another code or remove it."
+                : "Your coupon could not be checked. Remove it or try again shortly."}
+            </p>}
             <h2 className="cart-caption">Price breakdown</h2>
             {summary}
             <section className="panel savings-panel order-summary"><h2>Your savings</h2><p><span>Item discounts</span><b>{money(itemSavings)}</b></p>{discount > 0 && <p><span>Coupon savings</span><b>{money(discount)}</b></p>}<p className="total"><strong>Amount saved</strong><b>{money(itemSavings + discount)}</b></p></section>
@@ -598,7 +661,7 @@ export function Storefront({ page, slug, query, category, logo, homeBanners, hom
     </main>
     <ShopFooter logo={logo} />
     <nav className="compact-shop-nav" aria-label="Storefront shortcuts">
-      {compactLinks.map(({ href, label, Icon, current }) => <Link key={href} href={href} aria-current={current ? "page" : undefined}>
+      {compactLinks.map(({ href, label, Icon, current }) => <Link key={href} href={href} prefetch={href === "/coupon-offers" ? false : undefined} aria-current={current ? "page" : undefined}>
         <Icon aria-hidden="true" />
         <span>{label}</span>
       </Link>)}
@@ -614,10 +677,20 @@ export function Storefront({ page, slug, query, category, logo, homeBanners, hom
     {offersOpen && cart.length > 0 && <ShopDialog className="offers-drawer" titleId="offers-title" onDismiss={() => setOffersOpen(false)}>
       <header><h2 id="offers-title">Apply offers</h2><span>Cart value <strong>{money(subtotal)}</strong></span><button className="dialog-close" aria-label="Close offers" onClick={() => setOffersOpen(false)}>×</button></header>
       <div className="drawer-body">
-        <form className="coupon-form" onSubmit={(event) => { event.preventDefault(); applyCoupon(promo); }}><input autoFocus aria-label="Coupon code" placeholder="Enter coupon code" value={promo} onChange={(event) => { setPromo(event.target.value); setCouponMessage(""); }} /><button className="primary">Apply</button></form>
+        <form className="coupon-form" onSubmit={(event) => { event.preventDefault(); applyCoupon(promo); }}><input autoFocus aria-label="Coupon code" autoComplete="off" placeholder="Enter coupon code" value={promo} onChange={(event) => { setPromo(event.target.value); setCouponMessage(""); }} /><button className="primary">Apply</button></form>
         {couponMessage && <p role="status" className="coupon-error">{couponMessage}</p>}
         <h3>Coupons</h3>
-        <div className="coupon-option"><div><strong>{shop.coupon}</strong><p>10% off your demo order</p></div>{store.coupon ? <button className="outline" onClick={() => updateStore((current) => ({ ...current, coupon: false }))}>Remove</button> : <button className="outline" onClick={() => applyCoupon(shop.coupon)}>Apply</button>}</div>
+        <div className="coupon-options">
+          {unavailableCoupon && <div className="coupon-option"><strong>{store.coupon}</strong>
+            <button type="button" className="outline" onClick={removeCoupon}>Remove</button>
+          </div>}
+          {coupons?.map((coupon) => <div className="coupon-option" key={coupon.id}>
+            <div><strong>{coupon.code}</strong><p>{coupon.discountPercent}% off</p></div>
+            {coupon.code === appliedCoupon?.code ? <button type="button" className="outline" onClick={removeCoupon}>Remove</button>
+              : <button type="button" className="outline" aria-label={`Apply ${coupon.code}`} onClick={() => applyCoupon(coupon.code)}>Apply</button>}
+          </div>)}
+          {!coupons?.length && <p>{coupons ? "There are no coupon offers right now." : "Coupon offers are temporarily unavailable."}</p>}
+        </div>
       </div>
     </ShopDialog>}
     {otp && <ShopDialog className="login-dialog" titleId="otp-title" onDismiss={closeLogin}>

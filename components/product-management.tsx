@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { maxGalleryImages, type AdminProduct, type Category } from "@/lib/catalog";
 import { manageProducts } from "@/lib/product-actions";
@@ -110,7 +111,10 @@ export function ProductManagement({ categories, inventory }: { categories: Categ
 
   return <section>
     {!inventory && <div className="section-head website-section-head">
-      <label className="inline"><input type="checkbox" checked={popularOnly} onChange={(event) => setPopularOnly(event.target.checked)} /> Popular picks only</label>
+      <div className="inline">
+        <label className="inline"><input type="checkbox" checked={popularOnly} onChange={(event) => setPopularOnly(event.target.checked)} /> Automatic Popular picks only</label>
+        <Link href="/admin/homepage-products" className="outline">Manage homepage products</Link>
+      </div>
       <button type="button" className="primary" disabled={loading || busy || !categoryOptions.length} onClick={() => edit("new")}>Add product</button>
     </div>}
     <p role="status">{notice}</p>
@@ -150,7 +154,7 @@ export function ProductManagement({ categories, inventory }: { categories: Categ
             </div>
           </details>
           <label className="inline"><input type="checkbox" name="active" defaultChecked={product?.active ?? true} /> Publish to storefront</label>
-          <label className="inline"><input type="checkbox" name="popular" defaultChecked={product?.popular ?? false} /> Show in Popular picks</label>
+          <label className="inline"><input type="checkbox" name="popular" defaultChecked={product?.popular ?? false} /> Include in automatic Popular picks</label>
         </div>
         <div className="product-editor-actions stack">
           {error && <p role="alert">{error}</p>}
@@ -163,7 +167,7 @@ export function ProductManagement({ categories, inventory }: { categories: Categ
     </ShopDialog>}
     {loading ? <p role="status">Loading products…</p> : visibleProducts.length > 0
       ? <div className="panel table-wrap"><table>
-        <thead><tr><th>Product</th><th>Price</th><th>Stock</th><th>Status</th><th>Popular picks</th><th>Actions</th></tr></thead>
+        <thead><tr><th>Product</th><th>Price</th><th>Stock</th><th>Status</th><th>Automatic Popular picks</th><th>Actions</th></tr></thead>
         <tbody>{visibleProducts.map((item) => <tr key={item.id}>
           <td>{item.name}</td><td>{money(item.price)}</td><td>{item.stock}</td><td>{item.active ? "Published" : "Draft"}</td><td>{item.popular ? "Yes" : "No"}</td>
           <td><div className="inline">
@@ -172,6 +176,6 @@ export function ProductManagement({ categories, inventory }: { categories: Categ
             {!inventory && <button type="button" className="outline" disabled={busy} aria-label={`Delete ${item.name}`} onClick={() => change(item, "delete")}>Delete</button>}
           </div></td>
         </tr>)}</tbody>
-      </table></div> : !error && <p>{popularOnly ? "No products are selected for Popular picks." : "No products yet."}</p>}
+      </table></div> : !error && <p>{popularOnly ? "No products are marked for automatic Popular picks." : "No products yet."}</p>}
   </section>;
 }

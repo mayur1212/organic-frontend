@@ -1,0 +1,57 @@
+.page {
+  display: grid;
+  min-block-size: 100svh;
+  place-items: center;
+  background: #fff;
+}
+
+.orbit {
+  position: relative;
+  display: block;
+  inline-size: clamp(3.5rem, 6vw, 5rem);
+  aspect-ratio: 1;
+  animation: spin 1.3s linear infinite;
+}
+
+.orbit > span {
+  position: absolute;
+  inline-size: 24%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+
+.orbit > span:nth-child(1) {
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #fff04d;
+}
+
+.orbit > span:nth-child(2) {
+  top: 50%;
+  right: 0;
+  transform: translateY(-50%);
+  background: #ff573e;
+}
+
+.orbit > span:nth-child(3) {
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #8bea49;
+}
+
+.orbit > span:nth-child(4) {
+  top: 50%;
+  left: 0;
+  transform: translateY(-50%);
+  background: #ff8d32;
+}
+
+@keyframes spin {
+  to { transform: rotate(1turn); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orbit { animation: none; }
+}

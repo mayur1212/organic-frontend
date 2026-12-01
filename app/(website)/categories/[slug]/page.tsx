@@ -1,5 +1,7 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
+import { BackendPage } from "@/components/backend-page";
+import { PageLoader } from "@/components/page-loader";
 import { StorefrontPage } from "@/components/storefront-page";
 import { getCatalogProducts, getCategories } from "@/lib/catalog-api";
 import { isCategorySlug } from "@/lib/catalog";
@@ -17,7 +19,7 @@ async function CategoryPage({ params, searchParams }: PageProps<"/categories/[sl
 }
 
 export default function Page(props: PageProps<"/categories/[slug]">) {
-  return <Suspense fallback={<main className="container main">Loading collection…</main>}>
-    <CategoryPage {...props} />
+  return <Suspense fallback={<PageLoader label="Loading collection…" />}>
+    <BackendPage load={() => CategoryPage(props)} />
   </Suspense>;
 }

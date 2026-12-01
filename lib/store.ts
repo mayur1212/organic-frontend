@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { createStore, type UnknownAction } from "redux";
 import { products, shop, type Product } from "./catalog";
+import { legacyCouponCode } from "./coupons";
 import type { DeliveryLocation } from "./delivery-location";
 
 type Store = {
@@ -12,10 +13,10 @@ type Store = {
   products: Product[];
   cart: Record<string, number>;
   wishlist: string[];
-  coupon: boolean;
+  coupon: string;
 };
 
-const initial: Store = { deliveryArea: shop.location, products, cart: {}, wishlist: [], coupon: false };
+const initial: Store = { deliveryArea: shop.location, products, cart: {}, wishlist: [], coupon: "" };
 const key = "freshbasket-demo-v1";
 const store = createStore((state: Store = initial, action: UnknownAction): Store => {
   if (action.type === "store/replace") return action.payload as Store;
@@ -34,7 +35,11 @@ function syncStorage() {
   raw = next;
   let state = initial;
   try {
-    if (next) state = { ...initial, ...JSON.parse(next) };
+    if (next) {
+      const saved = JSON.parse(next);
+      const coupon = saved.coupon === true ? legacyCouponCode : saved.coupon;
+      state = { ...initial, ...saved, coupon: typeof coupon === "string" ? coupon : "" };
+    }
   } catch {
     // Use the defaults when persisted data is corrupt.
   }

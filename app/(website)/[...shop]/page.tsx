@@ -1,5 +1,7 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
+import { BackendPage } from "@/components/backend-page";
+import { PageLoader } from "@/components/page-loader";
 import { footerPages } from "@/components/shop-footer";
 import { StorefrontPage } from "@/components/storefront-page";
 import { isCategorySlug } from "@/lib/catalog";
@@ -32,5 +34,7 @@ async function ShopPage({ params, searchParams }: PageProps<"/[...shop]">) {
 }
 
 export default function Page(props: PageProps<"/[...shop]">) {
-  return <Suspense fallback={<main className="container main">Loading storefront…</main>}><ShopPage {...props} /></Suspense>;
+  return <Suspense fallback={<PageLoader label="Loading storefront…" />}>
+    <BackendPage load={() => ShopPage(props)} />
+  </Suspense>;
 }

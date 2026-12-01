@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requestBackend } from "./backend-api";
 import { isCategorySlug, type Category } from "./catalog";
+import { topDealsPath } from "./homepage-products";
 
 type CategoryOperation =
   | { type: "list" }
@@ -27,6 +28,7 @@ export async function manageCategories(operation: CategoryOperation): Promise<{
       body: operation.type === "delete" ? undefined : operation.category,
     });
     revalidatePath("/");
+    revalidatePath(topDealsPath);
     revalidatePath("/categories");
     revalidatePath(`/categories/${id}`);
     return { category: result.data };

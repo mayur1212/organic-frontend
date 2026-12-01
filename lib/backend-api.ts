@@ -1,5 +1,6 @@
 import "server-only";
 
+import { fetchBackendJson } from "./backend-fetch";
 import { sessionToken } from "./session";
 
 export class BackendNotFound extends Error {}
@@ -17,20 +18,15 @@ export async function requestBackend<T>(path: string, options: BackendOptions = 
   if (!url) {
     throw new Error("Backend API is not configured.");
   }
-  const response = await fetch(`${url}/api/${options.admin ? "admin/" : ""}${path}`, {
+  const { ok, status, payload } = await fetchBackendJson(`${url}/api/${options.admin ? "admin/" : ""}${path}`, {
     method: options.method ?? "GET",
-    cache: "no-store",
-    signal: AbortSignal.timeout(7000),
     headers: {
       ...(options.admin ? { Authorization: `Bearer ${token}` } : {}),
       ...(options.body ? { "Content-Type": "application/json" } : {}),
     },
     body: options.body ? JSON.stringify(options.body) : undefined,
   });
-  const payload = await response.json();
-  if (response.status === 404) throw new BackendNotFound(payload.message || "Entry not found.");
-  if (!response.ok || !payload.success) {
-    throw new Error(response.status < 500 ? payload.message || "Backend request failed." : "Backend is temporarily unavailable.");
-  }
+  if (status === 404) throw new BackendNotFound(payload.message || "Entry not found.");
+  if (!ok || !payload.success) throw new Error(payload.message || "Backend request failed.");
   return payload as T;
 }

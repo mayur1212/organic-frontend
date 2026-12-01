@@ -50,6 +50,10 @@ Use Node.js 22+ and PostgreSQL. Clone the frontend and backend repositories. Run
 4. In the frontend, set `NEXT_PUBLIC_API_URL=http://localhost:5000` in `.env`, then run `npm ci` and `npm run dev`. Open the [local storefront](http://localhost:3000/) or [local admin dashboard](http://localhost:3000/admin/dashboard).
 5. If you configure a delivery PIN allowlist, use the same `DELIVERY_PIN_CODES` in both apps. The assessment accepts any valid Indian PIN by default.
 
+The backend migration sets up coupon offers, including `8JD33` for 20% off. Customers can find codes at `/coupon-offers` and apply them at checkout. Admins manage codes and discount percentages at `/admin/coupons`.
+
+Admins manage Popular picks and Today’s top deals at `/admin/homepage-products`. Each section starts in Automatic mode. In Manual mode, select products, arrange them in display order and save the section.
+
 ### Deployment configuration
 
 The frontend repository’s Netlify production config points to the live API. To override it, set `NEXT_PUBLIC_API_URL` to the backend HTTPS origin. On the backend site, set `FRONTEND_ORIGIN` to the storefront HTTPS origin and keep `DATABASE_URL` and payment credentials in Netlify’s environment settings. Configure the optional `GEOAPIFY_API_KEY` on the relevant site for geocoding. Seed password variables are only needed when creating or updating local demo accounts through the seed script.
