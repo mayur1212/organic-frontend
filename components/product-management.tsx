@@ -2,9 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
-import { maxGalleryImages, type AdminProduct, type Category } from "@/lib/catalog";
+import { maxGalleryImages, money, type AdminProduct, type Category } from "@/lib/catalog";
 import { manageProducts } from "@/lib/product-actions";
-import { money } from "./storefront";
 import { ShopDialog } from "./shop-dialog";
 import { ImageField, readImage } from "./store-image-field";
 

@@ -1,15 +1,17 @@
 import styles from "./page-loader.module.css";
 
-export function PageLoader({ label }: { label: string }) {
-  return <main className={styles.page}>
-    <div role="status">
-      <span className="sr-only">{label}</span>
-      <span className={styles.orbit} aria-hidden="true">
-        <span />
-        <span />
-        <span />
-        <span />
+export function PageLoader({ label, inline = false }: { label: string; inline?: boolean }) {
+  return <div className={inline ? styles.section : styles.page}>
+    <div className={styles.status} role="status">
+      <span className={styles.indicator} aria-hidden="true">
+        <span className={styles.orbit}>
+          <span />
+          <span />
+          <span />
+          <span />
+        </span>
       </span>
+      <span>{label}</span>
     </div>
-  </main>;
+  </div>;
 }

@@ -1,8 +1,8 @@
 import { signInPath } from "@/lib/account";
 import Image from "next/image";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { FaFacebookF, FaInstagram, FaXTwitter, FaYoutube } from "react-icons/fa6";
-import { WebsiteLogoImage } from "./website-logo-image";
 import { shop } from "@/lib/catalog";
 
 export const footerPages = {
@@ -35,14 +35,14 @@ const contactChannels = [
   { name: "Email", value: "takkemayur456@gmail.com", href: "mailto:takkemayur456@gmail.com" },
 ];
 
-export function ShopFooter({ logo }: { logo: string | null }) {
+export function ShopFooter({ brand }: { brand: ReactNode }) {
   return (
     <footer className="shop-footer">
       <div className="storefront-width">
         <div className="footer-grid">
           <div className="footer-identity">
             <Link href="/" className="brand" aria-label="FreshBasket home">
-              {logo ? <WebsiteLogoImage image={logo} alt="" /> : <><span className="brand-icon" aria-hidden="true">✿</span> Fresh<span>Basket</span></>}
+              {brand}
             </Link>
             <div>
               <h2>Social</h2>

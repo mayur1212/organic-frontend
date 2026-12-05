@@ -2,11 +2,10 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { shop, type Category } from "@/lib/catalog";
+import { money, shop, type Category } from "@/lib/catalog";
 import { signInPath, apiRequest, type Account, type StaffAccount } from "@/lib/account";
 import { LeadManagement } from "./lead-management";
 import { orderRequest, type ServerOrder } from "@/lib/orders";
-import { money } from "./storefront";
 import { ProductManagement } from "./product-management";
 import { CategoryManagement } from "./category-management";
 import { CouponManagement } from "./coupon-management";

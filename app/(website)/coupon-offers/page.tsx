@@ -3,7 +3,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { BackendPage } from "@/components/backend-page";
 import { PageLoader } from "@/components/page-loader";
-import { StorefrontPage } from "@/components/storefront-page";
+import { getStorefrontCoupons, StorefrontPage } from "@/components/storefront-page";
 import { getCategories } from "@/lib/catalog-api";
 
 export const metadata: Metadata = {
@@ -13,7 +13,8 @@ export const metadata: Metadata = {
 
 async function CouponOffersPage() {
   await connection();
-  return <StorefrontPage page="coupon-offers" query="" category="" categories={await getCategories()} />;
+  const [categories, coupons] = await Promise.all([getCategories(), getStorefrontCoupons()]);
+  return <StorefrontPage page="coupon-offers" query="" category="" categories={categories} coupons={coupons} />;
 }
 
 export default function Page() {

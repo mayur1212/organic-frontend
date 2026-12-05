@@ -72,6 +72,16 @@ export function updateStore(update: (current: Store) => Store) {
   store.dispatch({ type: "store/replace", payload: next });
 }
 
+export function toggleWishlist(product: Product) {
+  updateStore((current) => ({
+    ...current,
+    products: current.products.some((item) => item.id === product.id) ? current.products : [...current.products, product],
+    wishlist: current.wishlist.includes(product.id)
+      ? current.wishlist.filter((id) => id !== product.id)
+      : [...current.wishlist, product.id],
+  }));
+}
+
 export function setCart(id: string, change: number, catalogProduct?: Product) {
   updateStore((current) => {
     const cart = { ...current.cart };

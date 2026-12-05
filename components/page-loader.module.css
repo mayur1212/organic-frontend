@@ -1,16 +1,45 @@
-.page {
+.page, .section {
   display: grid;
-  min-block-size: 100svh;
   place-items: center;
+  padding: 1rem;
+}
+
+.page {
+  min-block-size: 100svh;
   background: #fff;
+  animation: compact-page 1s step-end forwards;
+}
+
+.section {
+  min-block-size: 5rem;
+}
+
+.section .status {
+  animation: show-status .15s step-end both;
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  color: var(--muted);
+}
+
+.indicator {
+  flex: none;
+  inline-size: 1.5rem;
+}
+
+.page .indicator {
+  inline-size: clamp(3.5rem, 6vw, 5rem);
+  animation: compact-indicator 1s step-end forwards;
 }
 
 .orbit {
   position: relative;
   display: block;
-  inline-size: clamp(3.5rem, 6vw, 5rem);
   aspect-ratio: 1;
-  animation: spin 1.3s linear infinite;
+  animation: spin 1s linear infinite;
 }
 
 .orbit > span {
@@ -50,6 +79,19 @@
 
 @keyframes spin {
   to { transform: rotate(1turn); }
+}
+
+@keyframes compact-page {
+  to { min-block-size: 5rem; background: transparent; }
+}
+
+@keyframes compact-indicator {
+  to { inline-size: 1.5rem; }
+}
+
+@keyframes show-status {
+  from { visibility: hidden; }
+  to { visibility: visible; }
 }
 
 @media (prefers-reduced-motion: reduce) {

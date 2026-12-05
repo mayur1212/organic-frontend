@@ -5,6 +5,12 @@ export const shop = {
   freeShippingAt: 499,
 };
 
+const currency = new Intl.NumberFormat("en-IN", {
+  style: "currency", currency: "INR", minimumFractionDigits: 0, maximumFractionDigits: 2,
+});
+
+export const money = (value: number) => currency.format(value);
+
 export type Category = {
   id: string;
   name: string;

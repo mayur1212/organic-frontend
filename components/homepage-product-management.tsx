@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { FiChevronDown, FiChevronUp } from "react-icons/fi";
+import { money } from "@/lib/catalog";
 import { loadHomepageProducts, saveHomepageProducts } from "@/lib/homepage-product-actions";
 import {
   homepageSectionLabels,
@@ -11,7 +12,6 @@ import {
   type HomepageProductSelection,
   type HomepageSectionId,
 } from "@/lib/homepage-products";
-import { money } from "./storefront";
 
 const sectionIds: HomepageSectionId[] = ["popular-picks", "top-deals"];
 const selectionDescription = {
